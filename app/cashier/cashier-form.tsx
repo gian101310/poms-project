@@ -2,6 +2,7 @@
 import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { submitCashReport } from "./actions";
+import { calculateCodTotal, calculateExpectedMoneyDrop } from "@/lib/cashier-calculations";
 import { Calculator, Plus, Printer, Save, Trash2 } from "lucide-react";
 
 const expenseVendors = ["Carrefour", "Borders", "Daiso", "Custom"];
@@ -84,6 +85,9 @@ export function CashierForm({
   const [openingFloat, setOpeningFloat] = useState("");
   const [closingFloat, setClosingFloat] = useState("");
   const [hikeCash, setHikeCash] = useState("");
+  const [instashopCod, setInstashopCod] = useState("");
+  const [webCod, setWebCod] = useState("");
+  const [phoneOrderCod, setPhoneOrderCod] = useState("");
   const [hikeCard, setHikeCard] = useState("");
   const [actualCash, setActualCash] = useState("");
   const [cardMachine1, setCardMachine1] = useState("");
@@ -105,11 +109,23 @@ export function CashierForm({
     () => expenseLines.reduce((total, line) => total + amount(line.amount), 0),
     [expenseLines],
   );
+  const codTotal = calculateCodTotal({
+    instashopCod: amount(instashopCod),
+    webCod: amount(webCod),
+    phoneOrderCod: amount(phoneOrderCod),
+  });
 
   const calc = useMemo(() => {
     const tip = tipTotal;
     const exp = expenseTotal;
-    const expectedMoneyDrop = isOpening ? 0 : amount(hikeCash) - tip - exp;
+    const expectedMoneyDrop = isOpening ? 0 : calculateExpectedMoneyDrop({
+      hikeCash: amount(hikeCash),
+      instashopCod: amount(instashopCod),
+      webCod: amount(webCod),
+      phoneOrderCod: amount(phoneOrderCod),
+      cardTips: tip,
+      expenses: exp,
+    });
     const expectedCardWithTips = isOpening ? 0 : amount(hikeCard) + tip;
     const moneyDrop = isOpening ? 0 : amount(actualCash);
     const rawCashVariance = isOpening ? 0 : moneyDrop - expectedMoneyDrop;
@@ -123,6 +139,7 @@ export function CashierForm({
       ? (phase !== "opening" && openingFloat && closingFloat ? amount(closingFloat) - amount(openingFloat) : 0)
       : standardVariance;
     const analysis = [
+      codTotal > 0 ? `${money(codTotal)} in COD cash is added to Hike cash for the expected money drop.` : "",
       tip > 0 ? `Card is expected to be higher by ${money(tip)} because card tips are included in card machine payments.` : "",
       tip > 0 ? `Cash is expected to be lower by ${money(tip)} because card tips are paid out from cash.` : "",
       exp > 0 ? `Cash is expected to be lower by ${money(exp)} because shop expenses were paid out from cash.` : "",
@@ -130,7 +147,7 @@ export function CashierForm({
       Math.abs(totalVariance) < 0.01 ? "After adjustments, cash and card are balanced." : `After adjustments, remaining variance is ${money(totalVariance)}.`,
     ].filter(Boolean).join(" ");
     return { expectedMoneyDrop, expectedCardWithTips, moneyDrop, change, rawCashVariance, cashVariance, cardVariance, totalVariance, floatVariance, standardVariance, analysis };
-  }, [actualCardAmount, actualCash, closingFloat, expenseTotal, hikeCard, hikeCash, isOpening, openingFloat, phase, standardFloat, tipTotal]);
+  }, [actualCardAmount, actualCash, closingFloat, codTotal, expenseTotal, hikeCard, hikeCash, instashopCod, isOpening, openingFloat, phase, phoneOrderCod, standardFloat, tipTotal, webCod]);
 
   function updateTipLine(id: number, patch: Partial<TipLine>) {
     setTipLines((lines) => lines.map((line) => line.id === id ? { ...line, ...patch } : line));
@@ -314,6 +331,9 @@ export function CashierForm({
     fd.set("cash_sales", isOpening ? "" : calc.moneyDrop.toFixed(2));
     fd.set("card_sales", isOpening ? "" : actualCard);
     fd.set("expected_cash", isOpening ? "" : hikeCash);
+    fd.set("instashop_cod", isOpening ? "" : instashopCod);
+    fd.set("web_cod", isOpening ? "" : webCod);
+    fd.set("phone_order_cod", isOpening ? "" : phoneOrderCod);
     fd.set("counted_cash", isOpening ? "" : calc.moneyDrop.toFixed(2));
     fd.set("expected_card", isOpening ? "" : hikeCard);
     fd.set("actual_card", isOpening ? "" : actualCard);
@@ -343,6 +363,9 @@ export function CashierForm({
       setOpeningFloat("");
       setClosingFloat("");
       setHikeCash("");
+      setInstashopCod("");
+      setWebCod("");
+      setPhoneOrderCod("");
       setHikeCard("");
       setActualCash("");
       setCardMachine1("");
@@ -408,6 +431,32 @@ export function CashierForm({
           </div>
         )}
       </div>
+
+      {!isOpening && (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-900 dark:bg-emerald-950/20">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Cash on delivery</p>
+              <p className="text-xs text-slate-500">Cash received from orders that are not included in Hike cash sales.</p>
+            </div>
+            <p className="text-sm font-semibold">COD total: {money(codTotal)}</p>
+          </div>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <div>
+              <label className="label">Instashop COD</label>
+              <input value={instashopCod} onChange={(e) => setInstashopCod(e.target.value)} type="number" min="0" step="0.01" className="input" placeholder="AED" />
+            </div>
+            <div>
+              <label className="label">Web COD</label>
+              <input value={webCod} onChange={(e) => setWebCod(e.target.value)} type="number" min="0" step="0.01" className="input" placeholder="AED" />
+            </div>
+            <div>
+              <label className="label">Phone Order COD</label>
+              <input value={phoneOrderCod} onChange={(e) => setPhoneOrderCod(e.target.value)} type="number" min="0" step="0.01" className="input" placeholder="AED" />
+            </div>
+          </div>
+        </div>
+      )}
 
       {!isOpening && (
         <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">

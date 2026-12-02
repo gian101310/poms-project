@@ -7,6 +7,12 @@ export type CashDropInput = {
   expenses: number;
 };
 
+export type CodInput = Pick<CashDropInput, "instashopCod" | "webCod" | "phoneOrderCod">;
+
+export function calculateCodTotal({ instashopCod, webCod, phoneOrderCod }: CodInput) {
+  return instashopCod + webCod + phoneOrderCod;
+}
+
 export function calculateExpectedMoneyDrop({
   hikeCash,
   instashopCod,
@@ -15,5 +21,5 @@ export function calculateExpectedMoneyDrop({
   cardTips,
   expenses,
 }: CashDropInput) {
-  return hikeCash + instashopCod + webCod + phoneOrderCod - cardTips - expenses;
+  return hikeCash + calculateCodTotal({ instashopCod, webCod, phoneOrderCod }) - cardTips - expenses;
 }

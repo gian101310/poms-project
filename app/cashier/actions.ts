@@ -1,6 +1,7 @@
 "use server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isInspectionPassword } from "@/lib/public-sheets-auth";
+import { calculateExpectedMoneyDrop } from "@/lib/cashier-calculations";
 import { revalidatePath } from "next/cache";
 
 const phases = new Set(["opening", "shift_change", "closing"]);
@@ -54,8 +55,18 @@ export async function submitCashReport(fd: FormData) {
   const cardMachine2 = moneyOrZero(fd, "card_machine_2");
   const cardTips = moneyOrZero(fd, "card_tip_amount");
   const expenses = moneyOrZero(fd, "expenses");
+  const instashopCod = moneyOrZero(fd, "instashop_cod");
+  const webCod = moneyOrZero(fd, "web_cod");
+  const phoneOrderCod = moneyOrZero(fd, "phone_order_cod");
   const changeReturned = moneyOrZero(fd, "change_returned");
-  const expectedMoneyDrop = hikeCash - cardTips - expenses;
+  const expectedMoneyDrop = calculateExpectedMoneyDrop({
+    hikeCash,
+    instashopCod,
+    webCod,
+    phoneOrderCod,
+    cardTips,
+    expenses,
+  });
   const rawCashVariance = actualCash - expectedMoneyDrop;
   const cashVariance = rawCashVariance - changeReturned;
   const cardVariance = actualCard - (hikeCard + cardTips);
@@ -123,6 +134,9 @@ export async function submitCashReport(fd: FormData) {
   const cashierNotes = [
     phase !== "opening" ? `Expected money drop: AED ${expectedMoneyDrop.toFixed(2)}` : "",
     phase !== "opening" ? `Actual money drop: AED ${actualCash.toFixed(2)}` : "",
+    phase !== "opening" ? `Instashop COD: AED ${instashopCod.toFixed(2)}` : "",
+    phase !== "opening" ? `Web COD: AED ${webCod.toFixed(2)}` : "",
+    phase !== "opening" ? `Phone Order COD: AED ${phoneOrderCod.toFixed(2)}` : "",
     phase !== "opening" ? `Card machine 1: AED ${cardMachine1.toFixed(2)}` : "",
     phase !== "opening" ? `Card machine 2: AED ${cardMachine2.toFixed(2)}` : "",
     cardTips ? `Card tips total: AED ${cardTips.toFixed(2)}${tipLines ? `\n${tipLines}` : ""}` : "",
@@ -139,6 +153,9 @@ export async function submitCashReport(fd: FormData) {
     standardFloatVariance != null ? `Standard float variance: AED ${standardFloatVariance.toFixed(2)}` : "",
     phase !== "opening" ? `Expected money drop: AED ${expectedMoneyDrop.toFixed(2)}` : "",
     phase !== "opening" ? `Actual money drop: AED ${actualCash.toFixed(2)}` : "",
+    phase !== "opening" ? `Instashop COD: AED ${instashopCod.toFixed(2)}` : "",
+    phase !== "opening" ? `Web COD: AED ${webCod.toFixed(2)}` : "",
+    phase !== "opening" ? `Phone Order COD: AED ${phoneOrderCod.toFixed(2)}` : "",
     phase !== "opening" ? `Actual minus expected money drop: AED ${rawCashVariance.toFixed(2)}` : "",
     phase !== "opening" && changeReturned ? `Change to be returned: AED ${changeReturned.toFixed(2)}` : "",
     phase !== "opening" ? `Auto cash variance after change return: AED ${cashVariance.toFixed(2)}` : "",
@@ -168,6 +185,9 @@ export async function submitCashReport(fd: FormData) {
     card_variance: Number(cardVariance.toFixed(2)),
     card_tip_amount: money(fd, "card_tip_amount"),
     shop_purchase_amount: money(fd, "shop_purchase_amount"),
+    instashop_cod: phase === "opening" ? null : instashopCod,
+    web_cod: phase === "opening" ? null : webCod,
+    phone_order_cod: phase === "opening" ? null : phoneOrderCod,
     variance_reason: varianceSummary,
     expense_notes: expenses ? (expenseLines || `Expenses total: AED ${expenses.toFixed(2)}`) : null,
     notes: cashierNotes || null,

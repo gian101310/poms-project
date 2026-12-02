@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateExpectedMoneyDrop } from "../lib/cashier-calculations";
+import { calculateCodTotal, calculateExpectedMoneyDrop } from "../lib/cashier-calculations";
 
 test("returns the existing result when COD is zero", () => {
   assert.equal(calculateExpectedMoneyDrop({
@@ -33,4 +33,20 @@ test("handles zero and decimal values", () => {
     cardTips: 5.25,
     expenses: 0.5,
   }), 105);
+});
+
+test("adds the approved COD channel example to the expected drop", () => {
+  assert.equal(calculateCodTotal({
+    instashopCod: 125,
+    webCod: 75,
+    phoneOrderCod: 50,
+  }), 250);
+  assert.equal(calculateExpectedMoneyDrop({
+    hikeCash: 1000,
+    instashopCod: 125,
+    webCod: 75,
+    phoneOrderCod: 50,
+    cardTips: 40,
+    expenses: 10,
+  }), 1200);
 });
