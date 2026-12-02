@@ -1,6 +1,6 @@
 # POMS Handoff — Read This First
 
-Last updated: 2026-07-13, Asia/Dubai.
+Last updated: 2026-12-02, Asia/Dubai.
 
 This is the current handoff for POMS, the Pet Store Operations Management System.
 Use this file before changing code. It explains where to start, what has already
@@ -49,6 +49,12 @@ text inside the block.
 
 All migrations through `017_cashier_handover_variance.sql` have been applied
 successfully at handoff time.
+
+Pending database migration:
+
+- `026_cashier_cod_channels.sql` — adds Instashop, Web, and Phone Order COD
+  amounts to cashier reports. Apply this in the Supabase SQL editor before
+  deploying the COD UI; it has not been verified as applied to the live DB.
 
 Applied migrations:
 
@@ -212,6 +218,36 @@ Behavior:
 - Records expected card, actual card, card variance.
 - Records card tips, shop purchases, variance reason, expense notes, notes.
 - Managers/owners can filter Cashier by branch.
+
+### Cashier COD Cash Drop
+
+Files:
+
+- `lib/cashier-calculations.ts`
+- `tests/cashier-calculations.test.ts`
+- `app/cashier/cashier-form.tsx`
+- `app/cashier/actions.ts`
+- `app/cashier/page.tsx`
+- `app/(app)/overview/page.tsx`
+- `app/(app)/reports/page.tsx`
+- `supabase/migrations/026_cashier_cod_channels.sql`
+
+Behavior:
+
+- Shift-change and closing reports record Instashop COD, Web COD, and Phone
+  Order COD as separate AED amounts.
+- Expected money drop is Hike cash plus all COD cash, less card tips and cash
+  expenses.
+- The server recalculates the expected drop independently before saving.
+- COD channel values and totals appear in the Cahier audit detail, Command
+  Center, Reports, and printed closing receipt.
+- Existing reports with no COD values treat all COD channels as zero.
+
+Validation completed locally on 2026-12-02:
+
+- `npm test`: 5 passed, 0 failed.
+- `npx tsc --noEmit`: passed.
+- `npx next build`: passed.
 
 ### Fixed Sidebar
 
