@@ -47,14 +47,8 @@ needed, paste the full SQL directly into Supabase SQL Editor and run it there.
 When giving the user SQL, paste one clean ready-to-copy SQL block with no extra
 text inside the block.
 
-All migrations through `017_cashier_handover_variance.sql` have been applied
+All migrations through `026_cashier_cod_channels.sql` have been applied
 successfully at handoff time.
-
-Pending database migration:
-
-- `026_cashier_cod_channels.sql` — adds Instashop, Web, and Phone Order COD
-  amounts to cashier reports. Apply this in the Supabase SQL editor before
-  deploying the COD UI; it has not been verified as applied to the live DB.
 
 Applied migrations:
 
@@ -75,6 +69,7 @@ Applied migrations:
 - `015_staff_delivery_runs.sql`
 - `016_grooming_bookings.sql`
 - `017_cashier_handover_variance.sql`
+- `026_cashier_cod_channels.sql`
 
 Live DB checks already confirmed:
 
@@ -83,6 +78,7 @@ Live DB checks already confirmed:
 - `staff_delivery_runs`: ok
 - `grooming_bookings`: ok
 - expanded `cash_reports` columns: ok
+- cashier COD columns (`instashop_cod`, `web_cod`, `phone_order_cod`): ok
 - departments: 60 total, 60 active, 0 inactive, 0 exact active duplicates, 0 archived codes
 
 ## Main Features Added Recently
