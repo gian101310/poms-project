@@ -5,6 +5,7 @@ import { BranchFilter } from "@/components/branch-filter";
 import { CashierForm } from "./cashier-form";
 import { DeleteReportButton } from "./delete-report-button";
 import { CommandCenterExit } from "@/components/command-center-exit";
+import { calculateStoredCodTotal } from "@/lib/cashier-calculations";
 
 export const dynamic = "force-dynamic";
 
@@ -81,7 +82,8 @@ export default async function CashierPage({ searchParams }: { searchParams: { da
     card_sales: acc.card_sales + Number(r.card_sales ?? 0),
     tips: acc.tips + Number(r.tips ?? 0),
     expenses: acc.expenses + Number(r.expenses ?? 0),
-  }), { cash_sales: 0, card_sales: 0, tips: 0, expenses: 0 });
+    cod: acc.cod + calculateStoredCodTotal(r),
+  }), { cash_sales: 0, card_sales: 0, tips: 0, expenses: 0, cod: 0 });
   const sortedRows = [...rows].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
   const openingRow = sortedRows.find((row) => row.phase === "opening");
   const closingRow = [...sortedRows].reverse().find((row) => row.phase === "closing");
@@ -181,8 +183,9 @@ export default async function CashierPage({ searchParams }: { searchParams: { da
         <EmptyState message="No active branch found." />
       )}
 
-      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-5">
         <StatCard label="Actual Money Drop" value={money(totals.cash_sales)} />
+        <StatCard label="COD Cash" value={money(totals.cod)} />
         <StatCard label="Card Sales" value={money(totals.card_sales)} />
         <StatCard label="Tips" value={money(totals.tips)} />
         <StatCard label="Expenses" value={money(totals.expenses)} />
@@ -271,6 +274,22 @@ export default async function CashierPage({ searchParams }: { searchParams: { da
                         <div>
                           <p className="text-xs text-slate-400">Hike cash</p>
                           <p className="font-semibold">{money(r.expected_cash)}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-slate-400">Instashop COD</p>
+                          <p className="font-semibold">{money(r.instashop_cod)}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-slate-400">Web COD</p>
+                          <p className="font-semibold">{money(r.web_cod)}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-slate-400">Phone Order COD</p>
+                          <p className="font-semibold">{money(r.phone_order_cod)}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-slate-400">COD total</p>
+                          <p className="font-semibold">{money(calculateStoredCodTotal(r))}</p>
                         </div>
                         <div>
                           <p className="text-xs text-slate-400">{phaseCashLabel(r.phase)}</p>

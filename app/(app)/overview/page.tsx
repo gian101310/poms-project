@@ -5,6 +5,7 @@ import { PageHeader, StatCard, Badge, EmptyState, Bar } from "@/components/ui";
 import { BranchFilter } from "@/components/branch-filter";
 import { CollapsibleSection, DeliveryToggle, InlineVerify, FollowupButton, StandardFloatForm } from "./overview-actions-ui";
 import Link from "next/link";
+import { calculateStoredCodTotal } from "@/lib/cashier-calculations";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +39,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: { d
       .is("consumed_at", null).order("target_date");
   let cashQuery = supabase
     .from("cash_reports")
-    .select("id, phase, opening_float, closing_float, cash_sales, card_sales, tips, expenses, expected_cash, counted_cash, expected_card, actual_card, missing_amount, card_variance, card_tip_amount, shop_purchase_amount, expense_notes, notes, received_correct, variance_reason, created_at, store_id, profiles!cash_reports_submitted_by_fkey(full_name, employee_code), stores(name)")
+    .select("id, phase, opening_float, closing_float, cash_sales, card_sales, tips, expenses, expected_cash, counted_cash, expected_card, actual_card, missing_amount, card_variance, card_tip_amount, shop_purchase_amount, instashop_cod, web_cod, phone_order_cod, expense_notes, notes, received_correct, variance_reason, created_at, store_id, profiles!cash_reports_submitted_by_fkey(full_name, employee_code), stores(name)")
     .eq("report_date", date)
     .order("created_at", { ascending: false });
   let standardFloatQuery = supabase.from("app_settings").select("store_id, value").eq("key", "standard_cash_float");
@@ -222,7 +223,8 @@ export default async function OverviewPage({ searchParams }: { searchParams: { d
     card_sales: acc.card_sales + Number(r.card_sales ?? 0),
     tips: acc.tips + Number(r.tips ?? 0),
     expenses: acc.expenses + Number(r.expenses ?? 0),
-  }), { cash_sales: 0, card_sales: 0, tips: 0, expenses: 0 });
+    cod: acc.cod + calculateStoredCodTotal(r),
+  }), { cash_sales: 0, card_sales: 0, tips: 0, expenses: 0, cod: 0 });
   const money = (value: number) => `AED ${value.toLocaleString("en-AE", { maximumFractionDigits: 0 })}`;
   const standardFloatByStore = new Map(standardFloatRows.map((row: any) => [row.store_id, Number(row.value)]));
 
@@ -659,8 +661,9 @@ export default async function OverviewPage({ searchParams }: { searchParams: { d
           <p className="mt-1 text-sm text-slate-500">Choose one branch to set the fixed cashier float target.</p>
         </div>
       )}
-      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-5">
         <StatCard label="Actual Money Drop" value={money(cashTotals.cash_sales)} hint={`${cashReports.length} report(s)`} />
+        <StatCard label="COD Cash" value={money(cashTotals.cod)} />
         <StatCard label="Card Sales" value={money(cashTotals.card_sales)} />
         <StatCard label="Tips" value={money(cashTotals.tips)} />
         <StatCard label="Expenses" value={money(cashTotals.expenses)} />
@@ -699,10 +702,11 @@ export default async function OverviewPage({ searchParams }: { searchParams: { d
                     </div>
                     <span className={flag === "Clear" ? "font-semibold text-green-600" : "font-semibold text-red-600"}>{flag}</span>
                   </div>
-                  <div className="mt-2 grid gap-2 text-xs text-slate-500 md:grid-cols-4">
+                  <div className="mt-2 grid gap-2 text-xs text-slate-500 md:grid-cols-5">
                     <span>{phaseFloatLabel(report.phase)}: {money(Number(activeFloat ?? 0))}{standardFloat != null ? ` / standard ${money(standardFloat)}` : ""}</span>
                     <span>Cash: Hike {money(Number(report.expected_cash ?? 0))} / actual drop {money(Number(report.counted_cash ?? report.cash_sales ?? 0))}</span>
                     <span>Card: Hike {money(Number(report.expected_card ?? 0))} / actual {money(Number(report.actual_card ?? report.card_sales ?? 0))}</span>
+                    <span>COD: Instashop {money(Number(report.instashop_cod ?? 0))} · Web {money(Number(report.web_cod ?? 0))} · Phone {money(Number(report.phone_order_cod ?? 0))}</span>
                     <span>Tips {money(Number(report.card_tip_amount ?? report.tips ?? 0))} · Expenses {money(Number(report.shop_purchase_amount ?? report.expenses ?? 0))}</span>
                   </div>
                   {(report.notes || report.expense_notes) && (

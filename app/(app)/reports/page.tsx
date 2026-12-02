@@ -2,6 +2,7 @@ import { requireRole } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader, StatCard, Bar, EmptyState, Badge } from "@/components/ui";
 import { BranchFilter } from "@/components/branch-filter";
+import { calculateStoredCodTotal } from "@/lib/cashier-calculations";
 import { fmtDate, fmtTime, todayStr } from "@/lib/tz";
 import { PrintPageButton } from "@/components/print-page-button";
 import Link from "next/link";
@@ -56,7 +57,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: { da
   if (selectedBranch) groomingInspectionsQuery = groomingInspectionsQuery.eq("store_id", selectedBranch);
   let cashReportsQuery = supabase
     .from("cash_reports")
-    .select("id, phase, opening_float, closing_float, cash_sales, card_sales, tips, expenses, expected_cash, counted_cash, expected_card, actual_card, missing_amount, card_variance, card_tip_amount, shop_purchase_amount, expense_notes, notes, received_correct, variance_reason, created_at, store_id, profiles!cash_reports_submitted_by_fkey(full_name, employee_code), turnover:profiles!cash_reports_turnover_to_fkey(full_name, employee_code), stores(name)")
+    .select("id, phase, opening_float, closing_float, cash_sales, card_sales, tips, expenses, expected_cash, counted_cash, expected_card, actual_card, missing_amount, card_variance, card_tip_amount, shop_purchase_amount, instashop_cod, web_cod, phone_order_cod, expense_notes, notes, received_correct, variance_reason, created_at, store_id, profiles!cash_reports_submitted_by_fkey(full_name, employee_code), turnover:profiles!cash_reports_turnover_to_fkey(full_name, employee_code), stores(name)")
     .eq("report_date", selectedDate)
     .order("created_at", { ascending: false });
   if (selectedBranch) cashReportsQuery = cashReportsQuery.eq("store_id", selectedBranch);
@@ -105,7 +106,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: { da
     card: acc.card + Number(report.card_sales ?? 0),
     tips: acc.tips + Number(report.tips ?? 0),
     expenses: acc.expenses + Number(report.expenses ?? 0),
-  }), { cash: 0, card: 0, tips: 0, expenses: 0 });
+    cod: acc.cod + calculateStoredCodTotal(report),
+  }), { cash: 0, card: 0, tips: 0, expenses: 0, cod: 0 });
   const money = (value: number | null | undefined) =>
     `AED ${Number(value ?? 0).toLocaleString("en-AE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const sectionLinks = [
@@ -192,8 +194,9 @@ export default async function ReportsPage({ searchParams }: { searchParams: { da
           {activeSection === "cashier" && (
           <section>
             <h2 className="mb-3 text-lg font-semibold">Cashier Reports</h2>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
               <StatCard label="Actual Money Drop" value={money(cashTotals.cash)} />
+              <StatCard label="COD Cash" value={money(cashTotals.cod)} />
               <StatCard label="Card Sales" value={money(cashTotals.card)} />
               <StatCard label="Card Tips" value={money(cashTotals.tips)} />
               <StatCard label="Expenses" value={money(cashTotals.expenses)} />
@@ -211,10 +214,10 @@ export default async function ReportsPage({ searchParams }: { searchParams: { da
                       <span className="text-sm text-slate-400"> · {report.profiles?.full_name ?? "Unknown"} · {fmtTime(report.created_at)} · {report.stores?.name ?? "Branch"}</span>
                     </summary>
                     <div className="mt-3 overflow-x-auto">
-                      <table className="w-full min-w-[900px] text-sm">
+                      <table className="w-full min-w-[1200px] text-sm">
                         <thead>
                           <tr>
-                            {["Phase", "Staff", "Handover", "Float", "Hike Cash", "Actual Money Drop", "Hike Card", "Actual Card", "Tips", "Expenses", "Variance", "Notes"].map((h) => <th key={h} className="th">{h}</th>)}
+                            {["Phase", "Staff", "Handover", "Float", "Hike Cash", "Instashop COD", "Web COD", "Phone Order COD", "Actual Money Drop", "Hike Card", "Actual Card", "Tips", "Expenses", "Variance", "Notes"].map((h) => <th key={h} className="th">{h}</th>)}
                           </tr>
                         </thead>
                         <tbody>
@@ -224,6 +227,9 @@ export default async function ReportsPage({ searchParams }: { searchParams: { da
                             <td className="td">{report.phase === "shift_change" ? (report.turnover?.full_name ?? "—") : "—"}</td>
                             <td className="td">{money(report.phase === "closing" ? report.closing_float : report.opening_float)}</td>
                             <td className="td">{report.phase === "opening" ? "—" : money(report.expected_cash)}</td>
+                            <td className="td">{report.phase === "opening" ? "—" : money(report.instashop_cod)}</td>
+                            <td className="td">{report.phase === "opening" ? "—" : money(report.web_cod)}</td>
+                            <td className="td">{report.phase === "opening" ? "—" : money(report.phone_order_cod)}</td>
                             <td className="td">{report.phase === "opening" ? "—" : money(report.counted_cash ?? report.cash_sales)}</td>
                             <td className="td">{report.phase === "opening" ? "—" : money(report.expected_card)}</td>
                             <td className="td">{report.phase === "opening" ? "—" : money(report.actual_card ?? report.card_sales)}</td>

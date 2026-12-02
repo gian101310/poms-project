@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateCodTotal, calculateExpectedMoneyDrop } from "../lib/cashier-calculations";
+import { calculateCodTotal, calculateExpectedMoneyDrop, calculateStoredCodTotal } from "../lib/cashier-calculations";
 
 test("returns the existing result when COD is zero", () => {
   assert.equal(calculateExpectedMoneyDrop({
@@ -49,4 +49,12 @@ test("adds the approved COD channel example to the expected drop", () => {
     cardTips: 40,
     expenses: 10,
   }), 1200);
+});
+
+test("treats missing stored COD values as zero in old reports", () => {
+  assert.equal(calculateStoredCodTotal({
+    instashop_cod: null,
+    web_cod: undefined,
+    phone_order_cod: "25.50",
+  }), 25.5);
 });

@@ -14,6 +14,10 @@ type ReceiptData = {
   printedAt: string;
   staffName: string;
   hikeCash: string;
+  instashopCod: string;
+  webCod: string;
+  phoneOrderCod: string;
+  codTotal: string;
   expectedMoneyDrop: string;
   moneyDrop: string;
   hikeCard: string;
@@ -236,6 +240,10 @@ export function CashierForm({
       ["Time", escapeHtml(receipt.printedAt)],
       ["Staff", escapeHtml(receipt.staffName)],
       ["Hike Cash", money(amount(receipt.hikeCash))],
+      ["Instashop COD", money(amount(receipt.instashopCod))],
+      ["Web COD", money(amount(receipt.webCod))],
+      ["Phone Order COD", money(amount(receipt.phoneOrderCod))],
+      ["COD Total", money(amount(receipt.codTotal))],
       ["Expected Money Drop", money(amount(receipt.expectedMoneyDrop))],
       ["Actual Money Drop", money(amount(receipt.moneyDrop))],
       ["Hike Card", money(amount(receipt.hikeCard))],
@@ -310,6 +318,10 @@ export function CashierForm({
         printedAt: new Date().toLocaleString("en-AE", { dateStyle: "short", timeStyle: "short" }),
         staffName: staffLabel(submittedBy),
         hikeCash,
+        instashopCod,
+        webCod,
+        phoneOrderCod,
+        codTotal: codTotal.toFixed(2),
         expectedMoneyDrop: calc.expectedMoneyDrop.toFixed(2),
         moneyDrop: calc.moneyDrop.toFixed(2),
         hikeCard,
@@ -634,7 +646,7 @@ export function CashierForm({
           <div>
             <p className="text-xs text-slate-400">Expected money drop</p>
             <p className="font-semibold">{money(calc.expectedMoneyDrop)}</p>
-            <p className="text-[11px] text-slate-400">Hike cash minus card tips and expenses.</p>
+            <p className="text-[11px] text-slate-400">Hike cash plus COD cash, minus card tips and expenses.</p>
           </div>
           {isClosing && (
             <div>
@@ -680,9 +692,9 @@ export function CashierForm({
           <div className="md:col-span-4">
             <p className="text-xs text-slate-400">Variance after tip/expense adjustment</p>
             <p className={Math.abs(calc.totalVariance) < 0.01 ? "text-lg font-bold text-green-600" : "text-lg font-bold text-red-600"}>{money(calc.totalVariance)}</p>
-            {(tipTotal > 0 || expenseTotal > 0) && (
+            {(codTotal > 0 || tipTotal > 0 || expenseTotal > 0) && (
               <p className="mt-1 text-xs text-slate-500">
-                Explanation: card can be higher by card tips, while cash can be lower because card tips and shop expenses were paid out from cash.
+                Explanation: COD is added to Hike cash; card tips and shop expenses paid from cash are then deducted.
               </p>
             )}
             {calc.analysis && <p className="mt-2 rounded-md bg-slate-50 p-2 text-xs text-slate-600 dark:bg-slate-900 dark:text-slate-300">{calc.analysis}</p>}
