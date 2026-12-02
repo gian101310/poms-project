@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test": "npm run test:cashier",
+    "test:cashier": "tsc -p tsconfig.tests.json && node --test .test-dist/tests/cashier-calculations.test.js"
   },
   "dependencies": {
     "@supabase/ssr": "0.5.2",
